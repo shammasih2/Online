@@ -113,6 +113,23 @@ export function AppSidebar({ user }: { user: User | undefined }) {
           </SidebarMenu>
         </SidebarHeader>
         <SidebarContent>
+          {user && (
+            <div className="px-2 py-2">
+              <Link
+                href="/earn"
+                onClick={() => setOpenMobile(false)}
+                className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-muted transition-colors"
+              >
+                <span className="text-2xl">💰</span>
+                <div className="flex flex-col">
+                  <span className="font-semibold">Earn Money</span>
+                  <span className="text-xs text-muted-foreground">
+                    Complete tasks & earn
+                  </span>
+                </div>
+              </Link>
+            </div>
+          )}
           <SidebarHistory user={user} />
         </SidebarContent>
         <SidebarFooter>{user && <SidebarUserNav user={user} />}</SidebarFooter>

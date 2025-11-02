@@ -171,3 +171,115 @@ export const stream = pgTable(
 );
 
 export type Stream = InferSelectModel<typeof stream>;
+
+// Earning Platform Tables
+export const task = pgTable("Task", {
+  id: uuid("id").primaryKey().notNull().defaultRandom(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  category: varchar("category", {
+    enum: ["survey", "video", "click", "freelance", "affiliate", "skill"],
+  }).notNull(),
+  reward: varchar("reward", { length: 20 }).notNull(), // Amount in cents/points
+  difficulty: varchar("difficulty", { enum: ["easy", "medium", "hard"] })
+    .notNull()
+    .default("easy"),
+  estimatedTime: varchar("estimatedTime", { length: 50 }), // e.g., "5 minutes"
+  isActive: boolean("isActive").notNull().default(true),
+  maxCompletions: varchar("maxCompletions", { length: 20 }), // null = unlimited
+  externalUrl: text("externalUrl"),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});
+
+export type Task = InferSelectModel<typeof task>;
+
+export const userTask = pgTable(
+  "UserTask",
+  {
+    id: uuid("id").notNull().defaultRandom(),
+    userId: uuid("userId")
+      .notNull()
+      .references(() => user.id),
+    taskId: uuid("taskId")
+      .notNull()
+      .references(() => task.id),
+    status: varchar("status", {
+      enum: ["pending", "in_progress", "completed", "rejected"],
+    })
+      .notNull()
+      .default("pending"),
+    startedAt: timestamp("startedAt"),
+    completedAt: timestamp("completedAt"),
+    earnedAmount: varchar("earnedAmount", { length: 20 }), // Amount earned
+    proofUrl: text("proofUrl"), // Screenshot or proof of completion
+    notes: text("notes"),
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.id] }),
+  })
+);
+
+export type UserTask = InferSelectModel<typeof userTask>;
+
+export const earning = pgTable("Earning", {
+  id: uuid("id").primaryKey().notNull().defaultRandom(),
+  userId: uuid("userId")
+    .notNull()
+    .references(() => user.id),
+  amount: varchar("amount", { length: 20 }).notNull(), // Amount in cents
+  type: varchar("type", {
+    enum: ["task", "referral", "bonus", "withdrawal"],
+  }).notNull(),
+  description: text("description").notNull(),
+  referenceId: uuid("referenceId"), // Links to task, referral, etc.
+  status: varchar("status", { enum: ["pending", "completed", "cancelled"] })
+    .notNull()
+    .default("completed"),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+});
+
+export type Earning = InferSelectModel<typeof earning>;
+
+export const referral = pgTable("Referral", {
+  id: uuid("id").primaryKey().notNull().defaultRandom(),
+  referrerId: uuid("referrerId")
+    .notNull()
+    .references(() => user.id),
+  referredUserId: uuid("referredUserId").references(() => user.id),
+  referralCode: varchar("referralCode", { length: 50 }).notNull().unique(),
+  status: varchar("status", {
+    enum: ["pending", "active", "completed"],
+  })
+    .notNull()
+    .default("pending"),
+  rewardAmount: varchar("rewardAmount", { length: 20 }), // Reward for referrer
+  clickCount: varchar("clickCount", { length: 20 }).notNull().default("0"),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  completedAt: timestamp("completedAt"),
+});
+
+export type Referral = InferSelectModel<typeof referral>;
+
+export const withdrawal = pgTable("Withdrawal", {
+  id: uuid("id").primaryKey().notNull().defaultRandom(),
+  userId: uuid("userId")
+    .notNull()
+    .references(() => user.id),
+  amount: varchar("amount", { length: 20 }).notNull(),
+  method: varchar("method", {
+    enum: ["paypal", "bank", "crypto", "gift_card"],
+  }).notNull(),
+  accountDetails: text("accountDetails").notNull(), // Encrypted payment details
+  status: varchar("status", {
+    enum: ["pending", "processing", "completed", "rejected"],
+  })
+    .notNull()
+    .default("pending"),
+  notes: text("notes"),
+  processedAt: timestamp("processedAt"),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+});
+
+export type Withdrawal = InferSelectModel<typeof withdrawal>;
